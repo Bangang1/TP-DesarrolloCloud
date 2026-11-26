@@ -1,12 +1,7 @@
 "use client";
 
-<<<<<<< HEAD
-import { use, useEffect, useState, useRef, useCallback } from "react";
-import { sendChatMessage, getChatHistory } from "@/lib/api";
-=======
 import { use, useEffect, useState, useRef } from "react";
 import { sendChatMessage, getChatHistory, getContract } from "@/lib/api";
->>>>>>> 0ce61968b85cf9eb3a6b73c82235f46ce73236f6
 
 type Message = {
   role: "user" | "assistant";
@@ -42,17 +37,6 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
   const [contract, setContract] = useState<ContractInfo | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-<<<<<<< HEAD
-  const load = useCallback(async () => {
-    try {
-      const data = await getChatHistory(id);
-      setMessages(data.messages ?? []);
-    } catch { /* no-op */ }
-    finally { setHistLoading(false); }
-  }, [id]);
-
-  useEffect(() => { load(); }, [load]);
-=======
   useEffect(() => {
     let cancelado = false;
     getChatHistory(id)
@@ -64,7 +48,6 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
       .catch(() => { /* el banner muestra valores por defecto */ });
     return () => { cancelado = true; };
   }, [id]);
->>>>>>> 0ce61968b85cf9eb3a6b73c82235f46ce73236f6
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
   const send = async (text: string) => {

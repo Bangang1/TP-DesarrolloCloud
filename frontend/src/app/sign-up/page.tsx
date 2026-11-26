@@ -1,9 +1,3 @@
-<<<<<<< HEAD
-import AuthForm from "@/components/AuthForm";
-
-export default function SignUpPage() {
-  return <AuthForm mode="sign-up" />;
-=======
 "use client";
 
 import Link from "next/link";
@@ -222,5 +216,4 @@ export default function SignUpPage() {
       </div>
     </div>
   );
->>>>>>> 0ce61968b85cf9eb3a6b73c82235f46ce73236f6
 }

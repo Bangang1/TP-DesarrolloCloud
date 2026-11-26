@@ -1,18 +1,3 @@
-<<<<<<< HEAD
-import AuthForm from "@/components/AuthForm";
-
-export default async function SignInPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ aviso?: string }>;
-}) {
-  const { aviso } = await searchParams;
-  const notice =
-    aviso === "enlace"
-      ? "No pudimos validar el enlace en este navegador. Si ya confirmaste tu email, iniciá sesión."
-      : undefined;
-  return <AuthForm mode="sign-in" notice={notice} />;
-=======
 "use client";
 
 import Link from "next/link";
@@ -182,5 +167,4 @@ export default function SignInPage() {
       </div>
     </div>
   );
->>>>>>> 0ce61968b85cf9eb3a6b73c82235f46ce73236f6
 }

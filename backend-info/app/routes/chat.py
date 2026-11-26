@@ -1,14 +1,7 @@
-import anthropic
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-<<<<<<< HEAD
-from app.core.auth import get_current_user
-from app.core.config import settings
-from app.models.contract import Contract, ContractStatus
-=======
 from app.core.auth import verify_supabase_token
 from app.models.contrato import Contrato
->>>>>>> 0ce61968b85cf9eb3a6b73c82235f46ce73236f6
 from app.models.chat_session import ChatSession
 from app.models.analysis import Analysis
 from app.services.llm import answer_contract_question
@@ -33,11 +26,7 @@ class ChatRequest(BaseModel):
 async def chat_with_contract(
     contrato_id: str,
     body: ChatRequest,
-<<<<<<< HEAD
-    user: dict = Depends(get_current_user),
-=======
     user: dict = Depends(verify_supabase_token),
->>>>>>> 0ce61968b85cf9eb3a6b73c82235f46ce73236f6
 ):
     """
     Recibe una pregunta del usuario sobre un contrato y retorna la respuesta del LLM.
@@ -71,29 +60,11 @@ async def chat_with_contract(
         await session.insert()
 
     # Obtener respuesta del LLM usando el analisis como contexto
-<<<<<<< HEAD
-    if not settings.anthropic_api_key:
-        raise HTTPException(status_code=503, detail="El chat no esta configurado: falta la clave de Claude (ANTHROPIC_API_KEY)")
-
-    try:
-        answer = await answer_contract_question(
-            contract_id=contract_id,
-            question=body.question,
-            chat_history=session.messages,
-        )
-    except anthropic.AuthenticationError:
-        raise HTTPException(status_code=503, detail="El chat no esta configurado: falta una clave valida de Claude")
-    except anthropic.RateLimitError:
-        raise HTTPException(status_code=503, detail="Claude esta recibiendo demasiados pedidos. Proba de nuevo en un momento.")
-    except anthropic.APIError:
-        raise HTTPException(status_code=502, detail="No se pudo obtener una respuesta de Claude")
-=======
     answer = await answer_contract_question(
         contract_id=contrato_id,
         question=body.question,
         chat_history=session.messages,
     )
->>>>>>> 0ce61968b85cf9eb3a6b73c82235f46ce73236f6
 
     # Guardar el intercambio en el historial
     session.messages.append({"role": "user", "content": body.question, "timestamp": datetime.now(timezone.utc).isoformat()})
@@ -104,13 +75,8 @@ async def chat_with_contract(
     return {"answer": answer, "session_id": str(session.id)}
 
 
-<<<<<<< HEAD
-@router.get("/{contract_id}/history")
-async def get_chat_history(contract_id: str, user: dict = Depends(get_current_user)):
-=======
 @router.get("/{contrato_id}/history")
 async def get_chat_history(contrato_id: str, user: dict = Depends(verify_supabase_token)):
->>>>>>> 0ce61968b85cf9eb3a6b73c82235f46ce73236f6
     """Retorna el historial completo de chat para un contrato."""
     user_id = user["sub"]
 

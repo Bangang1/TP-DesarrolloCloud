@@ -1,8 +1,3 @@
-<<<<<<< HEAD
-.env
-!.env.example
-__pycache__/
-=======
 # Entornos / Variables secretas (¡NUNCA SUBIR ESTO A GITHUB!)
 .env
 .env.*
@@ -68,4 +63,3 @@ docker-compose.override.yml
 
 # Notas locales
 /RESUMEN-SESION.txt
->>>>>>> 0ce61968b85cf9eb3a6b73c82235f46ce73236f6
