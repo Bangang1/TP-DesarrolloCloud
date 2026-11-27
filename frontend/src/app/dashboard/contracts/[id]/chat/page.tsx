@@ -154,14 +154,14 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
                 fontSize: "0.6rem", color: "#64748b", marginBottom: "4px",
                 textAlign: m.role === "user" ? "right" : "left",
               }}>
-                {m.role === "user" ? "Lucas M. [Auditor]" : "Suchus IA · Respaldo Semántico"}
+                {m.role === "user" ? "Vos" : "Suchus IA"}
                 {m.timestamp && <span style={{ marginLeft: "6px" }}>· {m.timestamp}</span>}
               </div>
               <div style={{
                 padding: "12px 14px", borderRadius: m.role === "user" ? "12px 4px 12px 12px" : "4px 12px 12px 12px",
                 background: m.role === "user" ? "rgba(99,102,241,0.15)" : "#111827",
                 border: m.role === "user" ? "1px solid rgba(99,102,241,0.25)" : "1px solid rgba(255,255,255,0.07)",
-                fontSize: "0.8rem", color: "#e2e8f0", lineHeight: 1.65,
+                fontSize: "0.8rem", color: "#e2e8f0", lineHeight: 1.65, whiteSpace: "pre-wrap",
               }}>
                 {m.content}
               </div>
@@ -220,7 +220,7 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
           </button>
         </div>
         <div style={{ fontSize: "0.62rem", color: "#374151", marginTop: "8px", textAlign: "center" }}>
-          ✦ Demostración de sistema RAG con búsqueda semántica en documentos legales. · Presioná Enter para enviar.
+          ✦ Las respuestas las genera la IA a partir del contrato: verificá la información importante. · Presioná Enter para enviar.
         </div>
       </div>
     </div>

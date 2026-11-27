@@ -30,9 +30,15 @@ async def _obtener_jwks(forzar: bool = False) -> list[dict]:
     vencido = time.time() - _jwks_cache["fetched_at"] > JWKS_TTL_SEGUNDOS
     if forzar or vencido or not _jwks_cache["keys"]:
         url = f"{settings.supabase_url.rstrip('/')}/auth/v1/.well-known/jwks.json"
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.get(url)
-            response.raise_for_status()
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.get(url)
+                response.raise_for_status()
+        except httpx.HTTPError:
+            # Si Supabase tiene un corte, se siguen usando las claves ya descargadas
+            if _jwks_cache["keys"]:
+                return _jwks_cache["keys"]
+            raise
         _jwks_cache["keys"] = response.json().get("keys", [])
         _jwks_cache["fetched_at"] = time.time()
     return _jwks_cache["keys"]

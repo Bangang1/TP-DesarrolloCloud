@@ -206,6 +206,17 @@ Herramienta en todas las entradas: **Claude Code**. El merge `85190d6` (2026-11-
 - **Archivos:** `frontend/package.json`, `frontend/package-lock.json`
 - **Revisión del equipo:** [ ] Pendiente
 
+### 2026-11-26 — Preparación para la exposición
+
+- **Pedido:** que todo funcione bien para la presentación.
+- **Propuesta de la IA:**
+  1. El servicio de login de Supabase estuvo caído un rato (`/auth/v1` devolvía 521). El backend refrescaba las claves públicas cada 10 minutos y, si justo fallaba, rechazaba todas las sesiones aunque ya tuviera las claves → ahora sigue usando las claves ya descargadas cuando Supabase no responde.
+  2. Chat: el mensaje del usuario decía siempre "Lucas M. [Auditor]"; Claude respondía con Markdown (`**negrita**`) que el chat mostraba como asteriscos y los saltos de línea se perdían; el pie prometía "RAG con búsqueda semántica", que todavía no existe. Se muestra "Vos", se le pide a Claude texto plano y se respetan los saltos de línea.
+- **Corrección / descarte:** —
+- **Validación:** 61 tests del backend (2 nuevos: corte de Supabase con y sin claves en cache); chat probado con Claude real (respuestas sin Markdown); ESLint y TypeScript OK.
+- **Archivos:** `backend-info/app/core/auth.py`, `backend-info/tests/test_auth.py`, `backend-info/app/services/llm.py`, `frontend/src/app/dashboard/contracts/[id]/chat/page.tsx`
+- **Revisión del equipo:** [ ] Pendiente
+
 ---
 
 ## Pendientes conocidos

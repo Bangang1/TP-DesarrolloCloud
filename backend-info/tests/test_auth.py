@@ -2,6 +2,7 @@
 
 import time
 
+import httpx
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -110,3 +111,41 @@ async def test_rechaza_hs256_si_no_hay_secret_configurado(monkeypatch):
 async def test_rechaza_alg_none():
     sin_firma = jwt.encode(_claims(), "", algorithm="HS256").rsplit(".", 1)[0] + "."
     await assert_401(sin_firma)
+
+
+# ─── Descarga de las claves públicas (JWKS) ──────────────────────────────────
+
+_obtener_jwks_real = auth._obtener_jwks
+
+
+@pytest.fixture
+def supabase_responde(monkeypatch):
+    """Simula el endpoint JWKS de Supabase. `estado["ok"] = False` lo hace fallar con 521."""
+    estado = {"ok": True, "pedidos": 0}
+    clase_original = httpx.AsyncClient
+
+    def handler(request):
+        estado["pedidos"] += 1
+        if not estado["ok"]:
+            return httpx.Response(521, text="Web server is down")
+        return httpx.Response(200, json={"keys": [_jwk_publica(CLAVE_EC, KID)]})
+
+    monkeypatch.setattr(auth.httpx, "AsyncClient", lambda **kw: clase_original(transport=httpx.MockTransport(handler), **kw))
+    monkeypatch.setattr(auth, "_jwks_cache", {"keys": [], "fetched_at": 0.0})
+    return estado
+
+
+async def test_si_supabase_se_cae_usa_las_claves_ya_descargadas(supabase_responde):
+    assert (await _obtener_jwks_real())[0]["kid"] == KID
+
+    # Vence el cache y Supabase está caído: siguen valiendo las claves que ya teníamos
+    auth._jwks_cache["fetched_at"] = 0.0
+    supabase_responde["ok"] = False
+    assert (await _obtener_jwks_real())[0]["kid"] == KID
+    assert supabase_responde["pedidos"] == 2
+
+
+async def test_si_supabase_esta_caido_y_no_hay_claves_falla(supabase_responde):
+    supabase_responde["ok"] = False
+    with pytest.raises(httpx.HTTPError):
+        await _obtener_jwks_real()
