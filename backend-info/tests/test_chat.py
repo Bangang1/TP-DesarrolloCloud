@@ -1,4 +1,4 @@
-"""Chat con un contrato (sin llamar a OpenAI: la respuesta del modelo se simula)."""
+"""Chat con un contrato (sin llamar a Claude: la respuesta del modelo se simula)."""
 
 import pytest
 

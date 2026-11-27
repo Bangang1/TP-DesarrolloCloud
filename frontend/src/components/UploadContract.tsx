@@ -2,10 +2,20 @@
 
 import { useState, useRef, type ChangeEvent, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { generateUploadUrl } from "@/actions/azure";
+import { generateUploadUrl, type ExtensionContrato } from "@/actions/azure";
 
 const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3 MB
-const ALLOWED_EXTENSION = "application/pdf";
+
+// Algunos navegadores no informan el tipo de un .docx, así que se mira también la extensión.
+const TIPOS_PERMITIDOS: Record<ExtensionContrato, string> = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
+function extensionDe(file: File): ExtensionContrato | null {
+  const ext = file.name.split(".").pop()?.toLowerCase();
+  return ext === "pdf" || ext === "docx" ? ext : null;
+}
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 type UploadStatus = "idle" | "uploading" | "success" | "error";
@@ -26,8 +36,9 @@ export default function UploadContract() {
     const selected = e.target.files?.[0];
     if (!selected) return;
 
-    if (selected.type !== ALLOWED_EXTENSION) {
-      setErrorMsg("Solo se permiten archivos PDF.");
+    const extension = extensionDe(selected);
+    if (!extension || (selected.type && selected.type !== TIPOS_PERMITIDOS[extension])) {
+      setErrorMsg("Solo se permiten archivos PDF o DOCX.");
       setFile(null);
       return;
     }
@@ -58,19 +69,18 @@ export default function UploadContract() {
         throw new Error("Debes iniciar sesión para subir un contrato.");
       }
 
-      // 2. Obtener URL firmada (SAS Token) desde el backend (Server Action)
+      // 2. Obtener URL firmada (SAS Token) desde el servidor (Server Action)
       setProgress("Generando token de seguridad...");
-      const uuid = crypto.randomUUID();
-      const filePath = `contratos/${user.id}/${uuid}.pdf`;
-      const { uploadUrl, publicUrl } = await generateUploadUrl(filePath);
+      const extension = extensionDe(file)!;
+      const { uploadUrl, publicUrl } = await generateUploadUrl(extension);
 
       // 3. Subir el archivo directamente a Azure Blob Storage mediante la URL firmada
-      setProgress("Subiendo PDF a Azure Blob Storage...");
+      setProgress("Subiendo el contrato a Azure Blob Storage...");
       const azureResponse = await fetch(uploadUrl, {
         method: "PUT",
         headers: {
           "x-ms-blob-type": "BlockBlob",
-          "Content-Type": file.type,
+          "Content-Type": TIPOS_PERMITIDOS[extension],
         },
         body: file,
       });
@@ -139,14 +149,14 @@ export default function UploadContract() {
           </svg>
 
           <span className="text-sm text-white/70">
-            {file ? file.name : "Arrastrá o seleccioná un archivo PDF (máx. 3 MB)"}
+            {file ? file.name : "Arrastrá o seleccioná un contrato PDF o DOCX (máx. 3 MB)"}
           </span>
 
           <input
             ref={inputRef}
             id="contract-file"
             type="file"
-            accept=".pdf"
+            accept=".pdf,.docx"
             onChange={handleFileChange}
             className="absolute inset-0 cursor-pointer opacity-0"
           />

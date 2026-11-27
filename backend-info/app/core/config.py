@@ -20,8 +20,9 @@ class Settings(BaseSettings):
     n8n_webhook_url: str = "http://n8n:5678/webhook/analizar-contrato"
     n8n_webhook_secret: str = ""
 
-    # OpenAI
-    openai_api_key: str = ""
+    # Claude (chat sobre contratos; n8n usa la misma clave para el análisis)
+    anthropic_api_key: str = ""
+    claude_model: str = "claude-haiku-5-5"
 
     # App
     app_env: str = "development"

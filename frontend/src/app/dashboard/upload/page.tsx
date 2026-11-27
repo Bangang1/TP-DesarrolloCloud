@@ -3,8 +3,17 @@
 import { useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { registrarContrato } from "@/lib/api";
-import { generateUploadUrl } from "@/actions/azure";
-import { createClient } from "@/lib/supabase/client";
+import { generateUploadUrl, type ExtensionContrato } from "@/actions/azure";
+
+const TIPOS_CONTENIDO: Record<ExtensionContrato, string> = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
+function extensionDe(file: File): ExtensionContrato | null {
+  const ext = file.name.split(".").pop()?.toLowerCase();
+  return ext === "pdf" || ext === "docx" ? ext : null;
+}
 
 type Step = { label: string; sub: string; status: "done" | "inProgress" | "pending" };
 
@@ -24,6 +33,7 @@ export default function UploadPage() {
   const [error, setError]         = useState("");
 
   const setFile_ = (f: File) => {
+    if (!extensionDe(f)) { setError("Solo se aceptan contratos en PDF o DOCX"); return; }
     if (f.size > 25 * 1024 * 1024) { setError("El archivo no puede superar 25MB"); return; }
     setFile(f);
     setError("");
@@ -61,22 +71,16 @@ export default function UploadPage() {
     setSteps((prev) => prev.map((s, idx) => idx === 0 ? { ...s, status: "inProgress" } : s));
 
     try {
-      // 1. Obtener usuario de Supabase
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Debes iniciar sesión");
+      // 1. Generar SAS Token con Server Action (la ruta la arma el servidor con el usuario de la sesión)
+      const extension = extensionDe(file)!;
+      const { uploadUrl, publicUrl } = await generateUploadUrl(extension);
 
-      // 2. Generar SAS Token con Server Action
-      const uuid = crypto.randomUUID();
-      const filePath = `contratos/${user.id}/${uuid}.pdf`;
-      const { uploadUrl, publicUrl } = await generateUploadUrl(filePath);
-
-      // 3. Subir a Azure mediante fetch PUT directo
+      // 2. Subir a Azure mediante fetch PUT directo
       const azureRes = await fetch(uploadUrl, {
         method: "PUT",
         headers: {
           "x-ms-blob-type": "BlockBlob",
-          "Content-Type": file.type,
+          "Content-Type": TIPOS_CONTENIDO[extension],
         },
         body: file,
       });
@@ -85,7 +89,7 @@ export default function UploadPage() {
         throw new Error("Error subiendo el archivo a Azure Storage.");
       }
 
-      // 4. Registrar en FastAPI
+      // 3. Registrar en FastAPI
       const res = await registrarContrato(publicUrl, file.name);
       
       // Completar el primer paso e iniciar la simulación de los siguientes
@@ -180,7 +184,7 @@ export default function UploadPage() {
           background: "#111827", border: "1px solid rgba(255,255,255,0.08)",
           borderRadius: "10px", padding: "14px 18px", marginBottom: "16px",
         }}>
-          <span style={{ fontSize: "24px", color: "#ef4444" }}>📕</span>
+          <span style={{ fontSize: "24px", color: "#ef4444" }}>{extensionDe(file) === "docx" ? "📘" : "📕"}</span>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#e2e8f0" }}>
               {file.name}
@@ -188,11 +192,11 @@ export default function UploadPage() {
                 marginLeft: "8px", fontSize: "0.65rem", color: "#64748b",
                 background: "rgba(255,255,255,0.05)", padding: "1px 6px", borderRadius: "4px",
               }}>
-                PDF • {formatSize(file.size)}
+                {extensionDe(file)?.toUpperCase()} • {formatSize(file.size)}
               </span>
             </div>
             <div style={{ fontSize: "0.68rem", color: "#22c55e", marginTop: "2px" }}>
-              ● Documento PDF verificado y listo para procesar
+              ● Documento listo para procesar
             </div>
           </div>
           <button

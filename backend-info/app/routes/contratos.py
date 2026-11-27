@@ -40,6 +40,8 @@ ESTADOS_FRONTEND = {
 
 SEVERIDAD_ORDEN = {"low": 0, "medium": 1, "high": 2}
 
+EXTENSIONES_PERMITIDAS = (".pdf", ".docx")
+
 
 # ─── Esquemas ─────────────────────────────────────────────────────────────────
 
@@ -98,9 +100,13 @@ async def analizar_contrato(
     if not azure_configurado():
         raise HTTPException(status_code=500, detail="Azure Storage no está configurado en el backend")
 
-    # Solo se aceptan PDFs subidos por este usuario a nuestro contenedor
+    # Solo se aceptan archivos subidos por este usuario a nuestro contenedor
     if not blob_pertenece_al_usuario(body.contrato_url, user_id):
         raise HTTPException(status_code=400, detail="La URL del contrato no es válida")
+
+    # n8n solo sabe extraer el texto de estos formatos
+    if not body.contrato_url.lower().endswith(EXTENSIONES_PERMITIDAS):
+        raise HTTPException(status_code=400, detail="Solo se aceptan contratos en PDF o DOCX")
 
     contrato = Contrato(
         usuario_id=user_id,

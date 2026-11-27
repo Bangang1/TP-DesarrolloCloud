@@ -38,6 +38,24 @@ async def test_crear_contrato_lo_guarda_y_dispara_n8n(client, llamadas_n8n):
     assert "sig=" in llamada["contrato_url"] and "sp=r" in llamada["contrato_url"]
 
 
+async def test_acepta_contratos_en_docx(client, llamadas_n8n):
+    contrato_id = await crear(client, "user-a", archivo="abc.docx", nombre="Contrato.docx")
+    assert (await Contrato.get(contrato_id)).nombre_archivo == "Contrato.docx"
+    assert len(llamadas_n8n) == 1
+
+
+async def test_rechaza_formatos_que_n8n_no_sabe_leer(client, llamadas_n8n):
+    for archivo in ("abc.exe", "abc.doc", "abc"):
+        r = await client.post(
+            "/api/contratos/analizar",
+            json={"contrato_url": url_blob("user-a", archivo)},
+            headers=como("user-a"),
+        )
+        assert r.status_code == 400, archivo
+    assert llamadas_n8n == []
+    assert await Contrato.count() == 0
+
+
 async def test_el_duenio_sale_del_token_no_del_body(client):
     r = await client.post(
         "/api/contratos/analizar",

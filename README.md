@@ -1,6 +1,6 @@
 # Suchus Contract AI — Análisis de Contratos con IA
 
-Sistema para subir contratos en PDF, analizarlos automáticamente con IA en segundo plano y luego hacer preguntas sobre el análisis mediante un chat.
+Sistema para subir contratos en PDF o DOCX, analizarlos automáticamente con IA en segundo plano (semáforo de cláusulas: rojo, amarillo y verde) y luego hacer preguntas sobre el análisis mediante un chat.
 
 ## Arquitectura
 
@@ -9,16 +9,16 @@ Navegador ──PUT (SAS escritura)──> Azure Blob Storage
     │                                     ▲
     │ JWT Supabase                        │ GET (SAS lectura)
     ▼                                     │
-Frontend (Next.js) ──> Backend (FastAPI) ──webhook──> n8n ──> OpenAI
+Frontend (Next.js) ──> Backend (FastAPI) ──webhook──> n8n ──> Claude
                             │   ▲                      │
                             ▼   └──── resultado ───────┘
                          MongoDB
 ```
 
 1. El usuario inicia sesión con Supabase (email o Google).
-2. El frontend pide un SAS de escritura (Server Action) y sube el PDF directo a Azure Blob Storage.
+2. El frontend pide un SAS de escritura (Server Action) y sube el PDF o DOCX directo a Azure Blob Storage.
 3. El frontend registra el contrato en FastAPI, que lo guarda en MongoDB y dispara el webhook de n8n con una URL de lectura temporal.
-4. n8n descarga el PDF, extrae el texto, lo analiza con GPT-4o-mini y envía el resultado al backend.
+4. n8n descarga el archivo, extrae el texto (PDF o DOCX), Claude clasifica cada cláusula como crítica (rojo), importante (amarillo) o leve (verde) y n8n envía el resultado al backend.
 5. El usuario consulta el análisis y chatea sobre el contrato.
 
 ## Servicios
@@ -55,7 +55,7 @@ docker compose restart n8n
 
 ## Tests
 
-El backend tiene tests con `pytest`. Usan una MongoDB en memoria, así que no hace falta Docker ni claves de Supabase, Azure u OpenAI:
+El backend tiene tests con `pytest`. Usan una MongoDB en memoria, así que no hace falta Docker ni claves de Supabase, Azure o Claude:
 
 ```bash
 cd backend-info

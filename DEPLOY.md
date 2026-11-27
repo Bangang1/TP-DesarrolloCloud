@@ -9,7 +9,7 @@ Esta guía explica cómo desplegar el sistema de Análisis de Contratos en un se
 3. Un dominio configurado apuntando a la IP de tu VPS (opcional pero recomendado para SSL).
 4. Proyecto en Supabase (autenticación con email y Google).
 5. Cuenta de Azure con una Storage Account y un contenedor privado para los PDFs.
-6. Cuenta en OpenAI (para el análisis en n8n y el chat del backend).
+6. Clave de la API de Claude, creada en https://platform.claude.com (la usan el análisis en n8n y el chat del backend). Sin clave, ambos responden "En mantenimiento, vuelva pronto."
 
 ## Pasos de Despliegue
 
@@ -42,13 +42,13 @@ cd DesarrolloCloud
 Hay tres archivos, cada uno con su plantilla:
 
 ```bash
-cp .env.example .env                                  # docker-compose (secreto de n8n)
+cp .env.example .env                                  # docker-compose (clave de Claude, secreto de n8n, MongoDB)
 cp backend-info/.env.example backend-info/.env        # backend FastAPI
 cp frontend/.env.local.example frontend/.env.local    # frontend Next.js
 ```
 
-- `backend-info/.env`: `SUPABASE_URL`, `OPENAI_API_KEY`, `N8N_WEBHOOK_SECRET` y las tres variables `AZURE_STORAGE_*`. `MONGODB_URL` lo sobrescribe docker-compose.
-- `.env` (raíz): `N8N_WEBHOOK_SECRET`, con **el mismo valor** que en `backend-info/.env`, y `MONGO_ROOT_USER` / `MONGO_ROOT_PASSWORD` (credenciales de MongoDB; elegí una contraseña segura, solo letras y números).
+- `backend-info/.env`: `SUPABASE_URL`, `N8N_WEBHOOK_SECRET` y las tres variables `AZURE_STORAGE_*`. `MONGODB_URL` lo sobrescribe docker-compose.
+- `.env` (raíz): `ANTHROPIC_API_KEY` (clave de Claude, docker-compose se la pasa al backend y a n8n) y `CLAUDE_MODEL` (`claude-haiku-5-5` por defecto; `claude-sonnet-5-5` es más preciso y unas 20 veces más caro), `N8N_WEBHOOK_SECRET`, con **el mismo valor** que en `backend-info/.env`, y `MONGO_ROOT_USER` / `MONGO_ROOT_PASSWORD` (credenciales de MongoDB; elegí una contraseña segura, solo letras y números).
 - `frontend/.env.local`: Supabase, `NEXT_PUBLIC_API_URL` (URL pública del backend, ej. `https://api.tudominio.com`) y las mismas variables `AZURE_STORAGE_*`.
 
 Si el frontend se sirve desde otro dominio, agregalo a `CORS_ORIGINS` en `backend-info/.env` (separado por coma, ej: `http://localhost:3000,https://suchus.vercel.app`) y reiniciá el backend.
@@ -70,7 +70,7 @@ Esto levantará:
 
 1. Accede a n8n en tu navegador: `http://TU_IP:5678`. La primera vez te pide crear la cuenta de administrador.
 2. Ve a **Workflows** → **Import from File** e importa `n8n-workflows/contract-analysis.json`.
-3. Configura la credencial de **OpenAI** en el nodo "Analizar con GPT-4o-mini".
+3. No hace falta cargar credenciales en n8n: el nodo "Analizar con Claude" lee `ANTHROPIC_API_KEY` y `CLAUDE_MODEL` del entorno.
 4. Activa el workflow. Queda escuchando en `http://n8n:5678/webhook/analizar-contrato`, que es el valor por defecto de `N8N_WEBHOOK_URL` en el backend.
 
 n8n no necesita credenciales de Azure: el backend le envía una URL con SAS de lectura válida por 1 hora.

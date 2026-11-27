@@ -11,9 +11,12 @@ class KeyDate(BaseModel):
 
 
 class Risk(BaseModel):
+    """Una cláusula del semáforo: high = rojo (crítica), medium = amarillo (importante), low = verde (leve)."""
     clause: str
     description: str
     severity: str = "medium"   # low | medium | high
+    quote: Optional[str] = None           # fragmento textual del contrato
+    recommendation: Optional[str] = None  # qué negociar o hacer
 
 
 class Analysis(Document):

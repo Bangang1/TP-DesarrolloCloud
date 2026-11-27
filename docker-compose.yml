@@ -25,6 +25,9 @@ services:
     environment:
       MONGODB_URL: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongodb:27017/contratos_db?authSource=admin
       MONGODB_DB_NAME: contratos_db
+      # Claude: misma clave y modelo que n8n (se cargan una sola vez en el .env de la raíz)
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-haiku-5-5}
     env_file:
       - ./backend-info/.env
     depends_on:
@@ -43,7 +46,11 @@ services:
       GENERIC_TIMEZONE: America/Argentina/Buenos_Aires
       # Debe coincidir con N8N_WEBHOOK_SECRET de backend-info/.env
       N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET}
-      # El workflow lee el secret con $env
+      # Claude para el análisis del contrato (sin clave, el workflow responde "En mantenimiento")
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-haiku-5-5}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.anthropic.com}
+      # El workflow lee el secret y la clave con $env
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
     volumes:
       - n8n_data:/home/node/.n8n

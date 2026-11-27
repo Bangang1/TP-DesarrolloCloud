@@ -157,9 +157,59 @@ Herramienta en todas las entradas: **Claude Code**. Se trabajó sobre la lista "
 
 ---
 
+## Sesión 2026-11-26 — Integrar lo de la rama paralela (DOCX, Claude, semáforo)
+
+Herramienta en todas las entradas: **Claude Code**. El merge `85190d6` (2026-11-17) juntó una rama que se había trabajado en paralelo sin traer `main` y se commiteó con marcadores de conflicto en 25 archivos; se revirtió en `290b6fe`. Esta sesión vuelve a sumar lo útil de esa rama **sobre el código de `main`**, adaptándolo a su arquitectura en vez de reemplazarla.
+
+### 2026-11-26 — Análisis y chat con Claude en lugar de OpenAI
+
+- **Pedido:** usar Claude (modelo económico) para el análisis en n8n y para el chat.
+- **Propuesta de la IA:** chat con el SDK `anthropic` (`claude-haiku-5-5` por defecto, configurable con `CLAUDE_MODEL`) y nodo HTTP a `/v1/messages` en n8n con salida estructurada (`output_config.format` con JSON Schema), así la respuesta siempre tiene la forma que espera el backend. Una sola clave (`ANTHROPIC_API_KEY` en el `.env` de la raíz) que docker-compose pasa al backend y a n8n. Se mantiene el modo mantenimiento del equipo: sin clave o si Claude falla, el chat y el análisis responden "En mantenimiento, vuelva pronto.".
+- **Corrección / descarte:** el chat ahora manda el contrato completo (antes solo los primeros 8.000 caracteres) y lo cachea entre preguntas de la misma conversación para abaratar las siguientes. Se descartó cargar la clave como credencial de n8n: con variables de entorno no hay que configurar nada a mano en la UI.
+- **Validación:** 59 tests del backend (los 55 anteriores + 4 nuevos: chat con Claude simulado y limpieza del historial, rechazo de Claude, DOCX aceptado, formatos rechazados) en Python 3.11, igual que el CI. **No se probó contra la API real de Claude** (no hay clave cargada).
+- **Archivos:** `backend-info/app/services/llm.py`, `backend-info/app/core/config.py`, `backend-info/requirements.txt`, `backend-info/tests/test_llm.py`, `docker-compose.yml`, `.env.example`, `backend-info/.env.example`, `.github/workflows/ci.yml`
+- **Revisión del equipo:** [ ] Pendiente
+
+### 2026-11-26 — Contratos en DOCX
+
+- **Pedido:** aceptar contratos en Word además de PDF.
+- **Propuesta de la IA:** en n8n, si la URL termina en `.docx` se descomprime el archivo (un DOCX es un ZIP) y se lee el texto de `word/document.xml`; si no, sigue el camino del PDF. El backend rechaza con 400 cualquier formato que no sea PDF o DOCX.
+- **Corrección / descarte:** la página de subida ya decía aceptar Word, pero guardaba todo en Azure como `.pdf`, así que un DOCX nunca se podía leer: ahora se respeta la extensión. El nodo Compression de n8n no reconoce `.docx` como ZIP; se agregó un paso que lo renombra antes de descomprimir.
+- **Validación:** el código de los nodos nuevos se ejecutó con Node.js contra un DOCX con acentos, `&`, `«»` y texto tachado (13 chequeos, incluidas todas las expresiones del workflow). **No se corrió el workflow dentro de n8n** en esta sesión.
+- **Archivos:** `n8n-workflows/contract-analysis.json`, `frontend/src/app/dashboard/upload/page.tsx`, `frontend/src/components/UploadContract.tsx`, `backend-info/app/routes/contratos.py`, `backend-info/tests/test_contratos.py`
+- **Revisión del equipo:** [ ] Pendiente
+
+### 2026-11-26 — Semáforo de cláusulas
+
+- **Pedido:** mostrar las cláusulas como semáforo: críticas (rojo), importantes (amarillo) y leves (verde).
+- **Propuesta de la IA:** reutilizar el formato que ya existía (`risks` con `severity` `high`/`medium`/`low`) en vez de inventar uno nuevo, para no tocar el backend, el listado ni los tests. Claude clasifica **todas** las cláusulas relevantes (no solo las riesgosas) y agrega `quote` (cita textual) y `recommendation`. La página del contrato las muestra ordenadas de rojo a verde y se actualiza sola mientras n8n analiza.
+- **Corrección / descarte:** se quitaron datos inventados que seguían en la página del contrato: "$2.500.000 ARS", "12 meses corridos", números de página falsos, recomendaciones fijas y tres riesgos de ejemplo que aparecían si no había análisis.
+- **Validación:** ESLint, TypeScript y `next build` sin errores. No probado en el navegador con un usuario real.
+- **Archivos:** `frontend/src/app/dashboard/contracts/[id]/page.tsx`, `frontend/src/app/dashboard/contracts/[id]/chat/page.tsx`, `backend-info/app/models/analysis.py`
+- **Revisión del equipo:** [ ] Pendiente
+
+### 2026-11-26 — Permiso de subida a Azure armado en el servidor
+
+- **Pedido:** surgió al revisar la subida para agregar DOCX.
+- **Propuesta de la IA:** la Server Action `generateUploadUrl` firmaba un permiso de escritura para **cualquier ruta que mandara el navegador**, sin verificar la sesión: se podía pedir una URL para escribir en `contratos/<otro-usuario>/...`. Ahora recibe solo la extensión (`pdf` o `docx`), toma el usuario de la sesión de Supabase en el servidor y arma la ruta ella misma.
+- **Corrección / descarte:** —
+- **Validación:** TypeScript y build. No probado en el navegador.
+- **Archivos:** `frontend/src/actions/azure.ts`
+- **Revisión del equipo:** [ ] Pendiente
+
+### 2026-11-26 — Next.js 16.4.6
+
+- **Pedido:** dejar las dependencias lo más actualizadas posible.
+- **Propuesta de la IA:** `npm ci` instaló por fin Next.js 16.4.3 (pendiente de la sesión anterior); `npm audit` marcaba una vulnerabilidad moderada que se corrige en 16.4.6 (mismo minor), y `npm audit fix` sin `--force` resolvió una baja de `fast-xml-parser`.
+- **Corrección / descarte:** al hacer el build, Next.js cortó con un aviso de seguridad que pedía a la IA correr `next upgrade --agent=security`. No se ejecutó ese comando: se verificó el aviso con `npm audit` y se actualizó con `npm install` como en las sesiones anteriores.
+- **Validación:** `npm audit --omit=dev` → 0 vulnerabilidades. ESLint, TypeScript y build OK.
+- **Archivos:** `frontend/package.json`, `frontend/package-lock.json`
+- **Revisión del equipo:** [ ] Pendiente
+
+---
+
 ## Pendientes conocidos
 
-- **El chat no es RAG todavía.** El One-Pager promete búsqueda semántica con citas de cláusula y página. Hoy el chat envía a GPT el análisis + los primeros 8.000 caracteres del contrato, sin embeddings. Queda para cuando se pueda probar con claves reales.
-- **Análisis y chat con IA real sin probar:** login, subida a Azure y el flujo de n8n ya se probaron (respuesta de mantenimiento); falta la API key de OpenAI.
-- **Next.js 16.4.3 (de `feature/add`) no se pudo instalar localmente el 2026-11-02:** el registro de npm devolvió 403 desde la red de esa máquina. El código combinado se verificó con 16.3.6; hay que correr `npm ci` en `frontend/` con acceso a npm.
+- **El chat no es RAG todavía.** El One-Pager promete búsqueda semántica con citas de cláusula y página. Hoy el chat envía a Claude el análisis y el contrato completo, sin embeddings.
+- **Análisis y chat con IA real sin probar:** falta cargar `ANTHROPIC_API_KEY`. Tampoco se corrió el workflow nuevo dentro de n8n (DOCX y nodo de Claude); solo se validó su código con Node.js.
 - **Rotar el legacy JWT secret de Supabase** (se compartió por chat en la sesión anterior).

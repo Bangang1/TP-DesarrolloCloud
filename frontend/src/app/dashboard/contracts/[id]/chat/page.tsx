@@ -99,7 +99,7 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
         </div>
         {contract?.analysis && (
           <span style={{ fontSize: "0.65rem", color: "#64748b" }}>
-            📄 {contract.analysis.clauses?.length ?? 0} cláusulas · {contract.analysis.risks?.length ?? 0} riesgos detectados
+            📄 {contract.analysis.risks?.length ?? 0} cláusulas clasificadas
           </span>
         )}
       </div>
