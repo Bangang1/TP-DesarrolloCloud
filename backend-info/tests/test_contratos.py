@@ -56,6 +56,35 @@ async def test_rechaza_formatos_que_n8n_no_sabe_leer(client, llamadas_n8n):
     assert await Contrato.count() == 0
 
 
+async def test_rechaza_archivos_de_mas_de_3_mb_y_los_borra(client, llamadas_n8n, monkeypatch):
+    from app.routes import contratos as rutas_contratos
+
+    borrados = []
+    monkeypatch.setattr(rutas_contratos, "tamanio_blob", lambda url: 3 * 1024 * 1024 + 1)
+    monkeypatch.setattr(rutas_contratos, "eliminar_blob", borrados.append)
+
+    r = await client.post(
+        "/api/contratos/analizar", json={"contrato_url": url_blob("user-a")}, headers=como("user-a")
+    )
+    assert r.status_code == 400
+    assert "3 MB" in r.json()["detail"]
+    assert borrados == [url_blob("user-a")]
+    assert llamadas_n8n == []
+    assert await Contrato.count() == 0
+
+
+async def test_rechaza_archivos_que_no_estan_en_azure(client, llamadas_n8n, monkeypatch):
+    from app.routes import contratos as rutas_contratos
+
+    monkeypatch.setattr(rutas_contratos, "tamanio_blob", lambda url: None)
+    r = await client.post(
+        "/api/contratos/analizar", json={"contrato_url": url_blob("user-a")}, headers=como("user-a")
+    )
+    assert r.status_code == 400
+    assert llamadas_n8n == []
+    assert await Contrato.count() == 0
+
+
 async def test_el_duenio_sale_del_token_no_del_body(client):
     r = await client.post(
         "/api/contratos/analizar",

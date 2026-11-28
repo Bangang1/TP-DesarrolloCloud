@@ -194,6 +194,7 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
             placeholder="Escribí tu pregunta sobre este contrato…"
+            maxLength={2000}
             disabled={loading}
             style={{
               flex: 1, padding: "10px 14px",

@@ -27,9 +27,14 @@
             {
               "value1": "={{ $json.body.secret }}",
               "value2": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            },
+            {
+              "value1": "={{ $json.body.secret }}",
+              "operation": "isNotEmpty"
             }
           ]
-        }
+        },
+        "combineOperation": "all"
       },
       "id": "validate-secret",
       "name": "Validar Secret",

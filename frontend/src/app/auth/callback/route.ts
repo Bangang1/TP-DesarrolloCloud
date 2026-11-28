@@ -5,10 +5,29 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
+/**
+ * Solo deja volver a rutas de esta app. Sin este control, next=@evil.example
+ * armaba http://localhost:3000@evil.example (host evil.example), y next=//evil.example
+ * o /\evil.example también salen del dominio. Los caracteres de control se rechazan
+ * porque el navegador los borra: /%09/evil.example terminaría siendo //evil.example.
+ */
+function rutaInterna(next: string | null): string {
+  if (
+    !next ||
+    !next.startsWith("/") ||
+    next.startsWith("//") ||
+    next.includes("\\") ||
+    /[\x00-\x1f\x7f]/.test(next)
+  ) {
+    return "/dashboard";
+  }
+  return next;
+}
+
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/dashboard";
+  const next = rutaInterna(searchParams.get("next"));
 
   if (code) {
     const supabase = await createClient();

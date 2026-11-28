@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from app.core.auth import verify_supabase_token
 from app.models.contrato import Contrato
 from app.models.chat_session import ChatSession
@@ -18,8 +18,16 @@ def _parsear_id(contrato_id: str) -> PydanticObjectId:
         raise HTTPException(status_code=404, detail="Contrato no encontrado")
 
 
+MAX_LARGO_PREGUNTA = 2000
+
+
 class ChatRequest(BaseModel):
-    question: str
+    # Sin espacios sobrantes: una pregunta de solo espacios cuenta como vacía.
+    # Una pregunta vacía rompe el historial (Claude rechaza mensajes vacíos) y
+    # una enorme se paga entera, así que se limitan las dos.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    question: str = Field(..., min_length=1, max_length=MAX_LARGO_PREGUNTA)
 
 
 @router.post("/{contrato_id}")

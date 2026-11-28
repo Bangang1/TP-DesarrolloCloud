@@ -90,3 +90,21 @@ async def test_si_claude_se_niega_no_devuelve_texto_vacio(monkeypatch):
 
     respuesta_chat = await llm.answer_contract_question(str(analysis.contract_id), "¿Cuándo vence?", [])
     assert respuesta_chat == "No puedo responder esa pregunta sobre este contrato."
+
+
+async def test_saltea_mensajes_vacios_de_historiales_viejos(monkeypatch):
+    analysis = await nuevo_analisis()
+    monkeypatch.setattr(settings, "anthropic_api_key", "sk-ant-de-prueba")
+    ClaudeFalso.pedidos = []
+    monkeypatch.setattr(llm, "AsyncAnthropic", ClaudeFalso(respuesta=respuesta("Tres meses.")))
+
+    # Un historial guardado antes de validar la pregunta: un mensaje vacío lo rompía entero
+    historial = [
+        {"role": "user", "content": "", "timestamp": "2026-11-26T10:00:00"},
+        {"role": "assistant", "content": llm.MENSAJE_MANTENIMIENTO, "timestamp": "2026-11-26T10:00:01"},
+    ]
+    respuesta_chat = await llm.answer_contract_question(str(analysis.contract_id), "¿Período de prueba?", historial)
+
+    assert respuesta_chat == "Tres meses."
+    # Se descarta la pregunta vacía junto con su respuesta: queda solo la pregunta nueva
+    assert ClaudeFalso.pedidos[-1]["messages"] == [{"role": "user", "content": "¿Período de prueba?"}]

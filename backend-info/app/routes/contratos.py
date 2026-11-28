@@ -14,6 +14,7 @@ from typing import Optional
 from beanie import PydanticObjectId
 from beanie.operators import In
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.core.auth import verify_supabase_token
@@ -25,6 +26,7 @@ from app.services.azure_storage import (
     blob_pertenece_al_usuario,
     eliminar_blob,
     generar_url_lectura,
+    tamanio_blob,
 )
 from app.services.n8n import trigger_contract_analysis
 
@@ -41,6 +43,9 @@ ESTADOS_FRONTEND = {
 SEVERIDAD_ORDEN = {"low": 0, "medium": 1, "high": 2}
 
 EXTENSIONES_PERMITIDAS = (".pdf", ".docx")
+
+# Mismo límite que muestra el frontend
+MAX_TAMANIO_BYTES = 3 * 1024 * 1024
 
 
 # ─── Esquemas ─────────────────────────────────────────────────────────────────
@@ -107,6 +112,16 @@ async def analizar_contrato(
     # n8n solo sabe extraer el texto de estos formatos
     if not body.contrato_url.lower().endswith(EXTENSIONES_PERMITIDAS):
         raise HTTPException(status_code=400, detail="Solo se aceptan contratos en PDF o DOCX")
+
+    # El límite de tamaño del navegador se puede saltear subiendo directo con la URL SAS:
+    # se vuelve a controlar acá, mirando el archivo que quedó en Azure.
+    tamanio = await run_in_threadpool(tamanio_blob, body.contrato_url)
+    if tamanio is None:
+        raise HTTPException(status_code=400, detail="El archivo no se encontró en Azure")
+    if tamanio > MAX_TAMANIO_BYTES:
+        # Directo y no como BackgroundTask: FastAPI no corre las tareas de una respuesta de error
+        await run_in_threadpool(eliminar_blob, body.contrato_url)
+        raise HTTPException(status_code=400, detail="El archivo no puede superar los 3 MB")
 
     contrato = Contrato(
         usuario_id=user_id,
