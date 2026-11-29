@@ -128,7 +128,9 @@ if ! az functionapp show -g "$GRUPO" -n "$FUNC_APP" -o none 2>/dev/null; then
     --flexconsumption-location "$UBICACION" --runtime python --runtime-version 3.11 \
     --instance-memory 2048 -o none
 fi
-FUNC_HOST="$(az functionapp show -g "$GRUPO" -n "$FUNC_APP" --query defaultHostName -o tsv)"
+# En Flex Consumption el host está en properties.defaultHostName (defaultHostName viene vacío)
+FUNC_HOST="$(az functionapp show -g "$GRUPO" -n "$FUNC_APP" --query "properties.defaultHostName || defaultHostName" -o tsv)"
+[ -n "$FUNC_HOST" ] || error "No se pudo obtener la URL de la Function App"
 BACKEND_URL="https://$FUNC_HOST"
 
 # ─── 4. Base de datos de n8n en Supabase ────────────────────────────────────
@@ -148,15 +150,34 @@ paso "Importando y publicando el workflow en la base de n8n"
 WORKFLOWS_DIR="$(cd "$RAIZ/n8n-workflows" && (pwd -W 2>/dev/null || pwd))"
 DOCKER_N8N_ENV=(-e "DB_POSTGRESDB_PASSWORD=$N8N_DB_PASSWORD" -e "N8N_ENCRYPTION_KEY=$N8N_ENCRYPTION_KEY")
 for v in "${N8N_DB_ENV[@]}"; do DOCKER_N8N_ENV+=(-e "$v"); done
-docker run --rm "${DOCKER_N8N_ENV[@]}" -v "$WORKFLOWS_DIR:/workflows:ro" --entrypoint n8n "$N8N_IMAGEN" \
-  import:workflow --input=/workflows/contract-analysis.json
-docker run --rm "${DOCKER_N8N_ENV[@]}" --entrypoint n8n "$N8N_IMAGEN" \
-  publish:workflow --id=analizarContrato
+if docker run --rm "${DOCKER_N8N_ENV[@]}" -v "$WORKFLOWS_DIR:/workflows:ro" --entrypoint n8n "$N8N_IMAGEN" \
+     import:workflow --input=/workflows/contract-analysis.json; then
+  docker run --rm "${DOCKER_N8N_ENV[@]}" --entrypoint n8n "$N8N_IMAGEN" \
+    publish:workflow --id=analizarContrato
+else
+  # En una segunda corrida n8n no deja reemplazar un workflow publicado desde la CLI
+  # ("You do not have permission to deactivate this workflow"): se mantiene el existente.
+  EXISTE="$(docker run --rm "${PG_ENV[@]}" postgres:16-alpine psql -tAc \
+    "select count(*) from n8n.workflow_entity where id = 'analizarContrato';" | tr -d '[:space:]')"
+  [ "$EXISTE" = "1" ] || error "No se pudo importar el workflow de n8n"
+  echo "AVISO: el workflow ya estaba importado; se mantiene esa versión."
+  echo "       Para actualizarlo: en n8n, Import from File con n8n-workflows/contract-analysis.json y Publish."
+fi
 
 # ─── 5. n8n en Container Apps ───────────────────────────────────────────────
 paso "Entorno de Container Apps"
-if ! az containerapp env show -g "$GRUPO" -n "$ENTORNO_ACA" -o none 2>/dev/null; then
+# Modo WorkloadProfiles (perfil "Consumption", serverless). Desde la CLI 2.93 el modo por
+# defecto es "Express", que rechaza la imagen de n8n ("unsupported device nodes").
+MODO_ACA="$(az containerapp env show -g "$GRUPO" -n "$ENTORNO_ACA" --query properties.environmentMode -o tsv 2>/dev/null || true)"
+if [ "$MODO_ACA" = "Express" ]; then
+  echo "El entorno quedó en modo Express: se borra y se crea de nuevo."
+  az containerapp delete -g "$GRUPO" -n "$N8N_APP" --yes -o none 2>/dev/null || true
+  az containerapp env delete -g "$GRUPO" -n "$ENTORNO_ACA" --yes -o none
+  MODO_ACA=""
+fi
+if [ -z "$MODO_ACA" ]; then
   az containerapp env create -g "$GRUPO" -n "$ENTORNO_ACA" -l "$UBICACION" \
+    --environment-mode WorkloadProfiles --logs-destination log-analytics \
     --logs-workspace-id "$LOGS_ID" --logs-workspace-key "$LOGS_KEY" -o none
 fi
 DOMINIO_ACA="$(az containerapp env show -g "$GRUPO" -n "$ENTORNO_ACA" --query properties.defaultDomain -o tsv)"
@@ -202,9 +223,20 @@ az functionapp config appsettings set -g "$GRUPO" -n "$FUNC_APP" -o none --setti
   "CORS_ORIGINS=$FRONTEND_URL,http://localhost:3000" "APP_ENV=production" \
   "COLA_TAREAS=$COLA_TAREAS" "COLA_CONEXION=$COLA_CONEXION"
 
+paso "CORS de la Function App"
+# El host de Functions responde los preflight (OPTIONS) antes de llegar a FastAPI,
+# así que el CORS se configura también en la plataforma.
+if ! az functionapp cors show -g "$GRUPO" -n "$FUNC_APP" --query allowedOrigins -o tsv | grep -qF "$FRONTEND_URL"; then
+  az functionapp cors add -g "$GRUPO" -n "$FUNC_APP" --allowed-origins "$FRONTEND_URL" http://localhost:3000 -o none
+fi
+az functionapp cors credentials -g "$GRUPO" -n "$FUNC_APP" --enable true -o none
+
 paso "Empaquetando y subiendo el backend (build remoto)"
 ZIP="$(mktemp -d)/backend.zip"
-"$PYTHON" - "$RAIZ/backend-info" "$ZIP" <<'PY'
+ORIGEN="$RAIZ/backend-info"
+# En Git Bash, Python y az son programas de Windows: necesitan rutas en formato C:\...
+if command -v cygpath >/dev/null; then ZIP="$(cygpath -w "$ZIP")"; ORIGEN="$(cygpath -w "$ORIGEN")"; fi
+"$PYTHON" - "$ORIGEN" "$ZIP" <<'PY'
 import os, sys, zipfile
 origen, destino = sys.argv[1], sys.argv[2]
 with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED) as z:

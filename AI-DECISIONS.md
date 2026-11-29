@@ -232,6 +232,22 @@ Herramienta en todas las entradas: **Claude Code**. El merge `85190d6` (2026-11-
 - **Archivos:** `backend-info/function_app.py`, `backend-info/host.json`, `backend-info/.funcignore`, `backend-info/app/services/cola.py`, `backend-info/app/core/database.py`, `backend-info/app/core/config.py`, `backend-info/app/routes/contratos.py`, `backend-info/requirements.txt`, `backend-info/tests/test_cola.py`, `n8n-workflows/contract-analysis.json`, `docker-compose.yml`, `infra/`, `DEPLOY.md`, `README.md`, `.github/workflows/ci.yml`
 - **Revisión del equipo:** [ ] Pendiente
 
+### 2026-11-29 — Primer despliegue en Azure: problemas encontrados
+
+- **Herramienta:** Claude Code
+- **Pedido:** correr el despliegue y probarlo.
+- **Propuesta de la IA:** corregir lo que falló al correr `infra/desplegar-azure.sh` contra la suscripción real:
+  1. La CLI 2.93 crea los entornos de Container Apps en modo "Express", que rechaza la imagen de n8n ("unsupported device nodes", aunque la imagen no tiene ninguno). Se crea en modo `WorkloadProfiles` (perfil Consumption).
+  2. En Flex Consumption `defaultHostName` viene vacío: n8n quedó con `BACKEND_URL=https://`. Se lee `properties.defaultHostName`.
+  3. El host de Functions responde los preflight CORS antes de llegar a FastAPI: se configura CORS también en la plataforma.
+  4. n8n tarda más de 15 s en confirmar el webhook (su base en Supabase está en us-west-2 y n8n en brazilsouth): la cola reintentaba y el contrato se analizaba dos veces. El timeout pasa a 45 s.
+  5. Rutas de Git Bash (`/tmp`, `/c/...`) que Python y `az` de Windows no entienden: se convierten con `cygpath`.
+  6. Reimportar el workflow desde la CLI falla si ya está publicado; el script mantiene el existente.
+- **Corrección / descarte:** la región quedó en `brazilsouth` porque Azure for Students solo permite 5 regiones y ahí ya estaba el Blob Storage.
+- **Validación:** `/health` 200; 401 sin token; CORS solo para Vercel; callback con secret falso 403; tarea de prueba en la cola → `procesar_cola` → n8n (secret válido, SAS válida) → callback al backend (404 esperado para un contrato inexistente), con una sola ejecución en n8n. Falta el recorrido con un usuario real.
+- **Archivos:** `infra/desplegar-azure.sh`, `backend-info/app/services/n8n.py`
+- **Revisión del equipo:** [ ] Pendiente
+
 ---
 
 ## Pendientes conocidos
@@ -239,4 +255,5 @@ Herramienta en todas las entradas: **Claude Code**. El merge `85190d6` (2026-11-
 - **El chat no es RAG todavía.** El One-Pager promete búsqueda semántica con citas de cláusula y página. Hoy el chat envía a Claude el análisis y el contrato completo, sin embeddings.
 - **Análisis y chat con IA real sin probar:** la `ANTHROPIC_API_KEY` ya está cargada en local (la API la acepta), pero falta una prueba de punta a punta. Tampoco se corrió el workflow nuevo dentro de n8n (DOCX y nodo de Claude); solo se validó su código con Node.js.
 - **Rotar la clave de Claude** (se compartió por chat al cargarla en el `.env`).
+- **Rotar las contraseñas de MongoDB Atlas y del Postgres de Supabase** (también se compartieron por chat durante el despliegue).
 - **Rotar el legacy JWT secret de Supabase** (se compartió por chat en la sesión anterior).

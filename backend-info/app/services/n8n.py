@@ -17,7 +17,9 @@ async def trigger_contract_analysis(contrato_id: str, contrato_url: str, usuario
     }
 
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        # n8n tarda varios segundos en confirmar el webhook: su base (Postgres de Supabase) está en
+        # otra región. Si se corta antes, la cola reintenta y el contrato se analiza (y se paga) dos veces.
+        async with httpx.AsyncClient(timeout=45.0) as client:
             response = await client.post(settings.n8n_webhook_url, json=payload)
             if response.status_code == 200:
                 print(f"[n8n] Webhook disparado OK para contrato {contrato_id}")
