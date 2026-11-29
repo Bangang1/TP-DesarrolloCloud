@@ -85,7 +85,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "=http://backend-info:8000/webhooks/n8n/analysis-complete",
+        "url": "={{ $env.BACKEND_URL }}/webhooks/n8n/analysis-complete",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ secret: $env.N8N_WEBHOOK_SECRET, contract_id: $('Webhook - Recibir Contrato').first().json.body.contrato_id, user_id: $('Webhook - Recibir Contrato').first().json.body.usuario_id, status: 'completado', summary: $json.summary, parties: $json.parties, key_dates: $json.key_dates, risks: $json.risks, clauses: [], raw_text: $('Preparar prompt').first().json.text }) }}",
@@ -104,7 +104,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "=http://backend-info:8000/webhooks/n8n/analysis-complete",
+        "url": "={{ $env.BACKEND_URL }}/webhooks/n8n/analysis-complete",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ secret: $env.N8N_WEBHOOK_SECRET, contract_id: $('Webhook - Recibir Contrato').first().json.body.contrato_id, status: 'error', error_message: ('Falló el paso \"' + $prevNode.name + '\": ' + (typeof $json.error === 'string' ? $json.error : (($json.error && $json.error.message) || 'Error en el análisis'))).slice(0, 500) }) }}",
@@ -122,7 +122,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "=http://backend-info:8000/webhooks/n8n/analysis-complete",
+        "url": "={{ $env.BACKEND_URL }}/webhooks/n8n/analysis-complete",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ secret: $env.N8N_WEBHOOK_SECRET, contract_id: $('Webhook - Recibir Contrato').first().json.body.contrato_id, user_id: $('Webhook - Recibir Contrato').first().json.body.usuario_id, status: 'completado', summary: 'En mantenimiento, vuelva pronto.', parties: [], key_dates: [], risks: [], clauses: [], raw_text: $('Preparar prompt').first().json.text }) }}",

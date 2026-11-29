@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     n8n_webhook_url: str = "http://n8n:5678/webhook/analizar-contrato"
     n8n_webhook_secret: str = ""
 
+    # Cola de Azure Storage para las tareas en segundo plano (solo en Azure Functions).
+    # Vacía = se usan las BackgroundTasks de FastAPI (desarrollo local).
+    cola_tareas: str = ""
+
     # Claude (chat sobre contratos; n8n usa la misma clave para el análisis)
     anthropic_api_key: str = ""
     claude_model: str = "claude-haiku-5-5"

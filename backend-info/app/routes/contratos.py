@@ -28,6 +28,7 @@ from app.services.azure_storage import (
     generar_url_lectura,
     tamanio_blob,
 )
+from app.services.cola import cola_configurada, encolar
 from app.services.n8n import trigger_contract_analysis
 
 router = APIRouter(prefix="/api/contratos", tags=["Contratos - Direct Upload"])
@@ -130,9 +131,22 @@ async def analizar_contrato(
     )
     await contrato.insert()
 
-    # n8n descarga el PDF con una URL de lectura temporal (el contenedor es privado)
-    url_lectura = generar_url_lectura(body.contrato_url)
-    background_tasks.add_task(trigger_contract_analysis, str(contrato.id), url_lectura, user_id)
+    if cola_configurada():
+        # Azure Functions: la tarea va a la cola y la procesa la función procesar_cola
+        try:
+            await run_in_threadpool(
+                encolar, "analizar",
+                contrato_id=str(contrato.id), contrato_url=body.contrato_url, usuario_id=user_id,
+            )
+        except Exception as e:
+            print(f"[Cola] No se pudo encolar el análisis de {contrato.id}: {e}")
+            contrato.estado = "error"
+            await contrato.save()
+            raise HTTPException(status_code=503, detail="No se pudo iniciar el análisis. Probá de nuevo en un rato.")
+    else:
+        # n8n descarga el PDF con una URL de lectura temporal (el contenedor es privado)
+        url_lectura = generar_url_lectura(body.contrato_url)
+        background_tasks.add_task(trigger_contract_analysis, str(contrato.id), url_lectura, user_id)
 
     return {
         "message": "Contrato registrado. El análisis de IA se iniciará en breve.",
@@ -192,5 +206,11 @@ async def eliminar_contrato(
     await ChatSession.find(ChatSession.contract_id == contrato.id).delete()
     await contrato.delete()
 
-    if azure_configurado():
+    if cola_configurada():
+        try:
+            await run_in_threadpool(encolar, "eliminar_blob", url=contrato.contrato_url)
+        except Exception as e:
+            # El contrato ya se borró: el archivo huérfano no afecta al usuario
+            print(f"[Cola] No se pudo encolar el borrado de {contrato.contrato_url}: {e}")
+    elif azure_configurado():
         background_tasks.add_task(eliminar_blob, contrato.contrato_url)

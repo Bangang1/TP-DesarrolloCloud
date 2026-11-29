@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 !.env.local.example
+infra/azure.env
 
 # Next.js / Frontend
 frontend/.next/

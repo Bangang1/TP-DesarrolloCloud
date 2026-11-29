@@ -217,10 +217,26 @@ Herramienta en todas las entradas: **Claude Code**. El merge `85190d6` (2026-11-
 - **Archivos:** `backend-info/app/core/auth.py`, `backend-info/tests/test_auth.py`, `backend-info/app/services/llm.py`, `frontend/src/app/dashboard/contracts/[id]/chat/page.tsx`
 - **Revisión del equipo:** [ ] Pendiente
 
+### 2026-11-29 — Despliegue serverless (FaaS) en Azure
+
+- **Herramienta:** Claude Code
+- **Pedido:** desplegar el sistema en modo serverless con el crédito de Azure for Students (USD 85 disponibles); la cátedra pide FaaS para el backend.
+- **Propuesta de la IA:**
+  1. Frontend en **Vercel** y no en Azure Static Web Apps: el frontend no es estático (Server Action con la clave de Azure, `/auth/callback`, `proxy.ts`) y Static Web Apps soporta Next.js con servidor solo en preview.
+  2. Backend en **Azure Functions Flex Consumption** con una sola Function que envuelve FastAPI (`AsgiFunctionApp`), en lugar de reescribir cada endpoint como función. Las rutas y los tests no cambian.
+  3. Las `BackgroundTasks` (disparar n8n, borrar el archivo) pasan a una **Azure Storage Queue** con una Function de Queue trigger, porque Functions no garantiza que terminen después de responder. Suma reintentos automáticos y cola "poison".
+  4. n8n en **Container Apps** con 1 réplica y su base en el **Postgres de Supabase** (SQLite sobre Azure Files da errores de bloqueo). MongoDB en **Atlas M0**.
+  5. La URL de callback del workflow de n8n pasa a ser la variable `BACKEND_URL` (estaba fija en `http://backend-info:8000`).
+- **Corrección / descarte:** se descartó Railway (no es FaaS) y se evaluó pasar el análisis de n8n a una Function; el equipo decidió mantener n8n. Estimación de costo: ~USD 10–15 por mes, casi todo de n8n.
+- **Validación:** 71 tests del backend (6 nuevos en `test_cola.py`); `function_app.py` registra `http_app_func` y `procesar_cola`; el CI ahora también importa `function_app`; workflow validado como JSON. **Falta correr el script contra Azure** (no había Azure CLI en la máquina).
+- **Archivos:** `backend-info/function_app.py`, `backend-info/host.json`, `backend-info/.funcignore`, `backend-info/app/services/cola.py`, `backend-info/app/core/database.py`, `backend-info/app/core/config.py`, `backend-info/app/routes/contratos.py`, `backend-info/requirements.txt`, `backend-info/tests/test_cola.py`, `n8n-workflows/contract-analysis.json`, `docker-compose.yml`, `infra/`, `DEPLOY.md`, `README.md`, `.github/workflows/ci.yml`
+- **Revisión del equipo:** [ ] Pendiente
+
 ---
 
 ## Pendientes conocidos
 
 - **El chat no es RAG todavía.** El One-Pager promete búsqueda semántica con citas de cláusula y página. Hoy el chat envía a Claude el análisis y el contrato completo, sin embeddings.
-- **Análisis y chat con IA real sin probar:** falta cargar `ANTHROPIC_API_KEY`. Tampoco se corrió el workflow nuevo dentro de n8n (DOCX y nodo de Claude); solo se validó su código con Node.js.
+- **Análisis y chat con IA real sin probar:** la `ANTHROPIC_API_KEY` ya está cargada en local (la API la acepta), pero falta una prueba de punta a punta. Tampoco se corrió el workflow nuevo dentro de n8n (DOCX y nodo de Claude); solo se validó su código con Node.js.
+- **Rotar la clave de Claude** (se compartió por chat al cargarla en el `.env`).
 - **Rotar el legacy JWT secret de Supabase** (se compartió por chat en la sesión anterior).

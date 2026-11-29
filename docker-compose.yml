@@ -50,6 +50,8 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-haiku-5-5}
       ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.anthropic.com}
+      # Adónde avisa n8n cuando termina el análisis (en Azure es la URL de la Function App)
+      BACKEND_URL: http://backend-info:8000
       # El workflow lee el secret y la clave con $env
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
     volumes:

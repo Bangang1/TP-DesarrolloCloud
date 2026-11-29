@@ -45,13 +45,17 @@ npm install
 npm run dev
 ```
 
-Después importá y activá el workflow de n8n (ver [DEPLOY.md](DEPLOY.md), paso 5). También se puede hacer por línea de comandos:
+Después importá y activá el workflow de n8n (también se puede hacer desde la interfaz de n8n en `localhost:5678`):
 
 ```bash
 docker exec contratos_n8n n8n import:workflow --input=/workflows/contract-analysis.json
 docker exec contratos_n8n n8n publish:workflow --id=analizarContrato
 docker compose restart n8n
 ```
+
+## Despliegue en Azure
+
+En producción el sistema es serverless: el backend corre en **Azure Functions** (Flex Consumption), las tareas en segundo plano pasan por una **Azure Storage Queue**, n8n corre en **Azure Container Apps** y el frontend en **Vercel**. La guía completa, con costos y el script que crea los recursos, está en [DEPLOY.md](DEPLOY.md).
 
 ## Tests
 

@@ -74,7 +74,9 @@ jobs:
           if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; fi
 
       - name: Verificar que la app arranca
-        run: python -c "from app.main import app; print('Rutas:', len(app.routes))"
+        run: |
+          python -c "from app.main import app; print('Rutas:', len(app.routes))"
+          python -c "import function_app; print('Functions:', [f.get_function_name() for f in function_app.app.get_functions()])"
 
       - name: Tests
         run: |
