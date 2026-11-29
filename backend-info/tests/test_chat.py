@@ -72,3 +72,16 @@ async def test_id_invalido_devuelve_404(client, respuestas_llm):
     assert r.status_code == 404
     r = await client.get("/chat/no-es-un-id/history", headers=como("user-a"))
     assert r.status_code == 404
+
+
+async def test_rechaza_preguntas_vacias_o_demasiado_largas(client, respuestas_llm):
+    contrato = await nuevo_contrato()
+    for pregunta in ("", "   ", "a" * 2001):
+        r = await client.post(f"/chat/{contrato.id}", json={"question": pregunta}, headers=como("user-a"))
+        assert r.status_code == 422, repr(pregunta[:10])
+    r = await client.post(f"/chat/{contrato.id}", json={}, headers=como("user-a"))
+    assert r.status_code == 422
+
+    # No se llamó al modelo ni se guardó nada en el historial
+    assert respuestas_llm == []
+    assert await ChatSession.count() == 0

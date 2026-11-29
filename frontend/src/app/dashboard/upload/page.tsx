@@ -34,7 +34,7 @@ export default function UploadPage() {
 
   const setFile_ = (f: File) => {
     if (!extensionDe(f)) { setError("Solo se aceptan contratos en PDF o DOCX"); return; }
-    if (f.size > 25 * 1024 * 1024) { setError("El archivo no puede superar 25MB"); return; }
+    if (f.size > 3 * 1024 * 1024) { setError("El archivo no puede superar los 3 MB."); return; }
     setFile(f);
     setError("");
   };
@@ -173,7 +173,7 @@ export default function UploadPage() {
           Seleccionar archivo
         </button>
         <div style={{ fontSize: "0.68rem", color: "#374151", marginTop: "12px" }}>
-          Formatos soportados: PDF, DOCX (hasta 25MB)
+          Formatos soportados: PDF, DOCX (hasta 3 MB)
         </div>
       </div>
 

@@ -59,6 +59,8 @@ def llamadas_n8n(monkeypatch):
 
     monkeypatch.setattr(rutas_contratos, "trigger_contract_analysis", falso_trigger)
     monkeypatch.setattr(rutas_contratos, "eliminar_blob", lambda url: None)
+    # Azure no se consulta: todo archivo "existe" y pesa 100 KB salvo que un test lo cambie
+    monkeypatch.setattr(rutas_contratos, "tamanio_blob", lambda url: 100 * 1024)
     return llamadas
 
 

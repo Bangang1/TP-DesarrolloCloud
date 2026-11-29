@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 from urllib.parse import quote, unquote, urlparse
 
+from azure.core.exceptions import ResourceNotFoundError
 from azure.storage.blob import BlobSasPermissions, BlobServiceClient, generate_blob_sas
 
 from app.core.config import settings
@@ -73,6 +74,32 @@ def generar_url_lectura(url: str, minutos: int = 60) -> str:
     return f"{_url_contenedor()}{quote(nombre)}?{sas}"
 
 
+def _cliente() -> BlobServiceClient:
+    return BlobServiceClient(
+        account_url=f"https://{settings.azure_storage_account_name}.blob.core.windows.net",
+        credential={
+            "account_name": settings.azure_storage_account_name,
+            "account_key": settings.azure_storage_account_key,
+        },
+    )
+
+
+def tamanio_blob(url: str) -> Optional[int]:
+    """
+    Tamaño en bytes del blob, o None si no existe. La URL SAS de subida no puede
+    limitar el tamaño, así que el backend lo controla al registrar el contrato.
+    Es sync: llamarla con run_in_threadpool desde código async.
+    """
+    nombre = nombre_blob_desde_url(url)
+    if nombre is None:
+        return None
+    try:
+        props = _cliente().get_blob_client(settings.azure_storage_container_name, nombre).get_blob_properties()
+        return props.size
+    except ResourceNotFoundError:
+        return None
+
+
 def eliminar_blob(url: str) -> None:
     """
     Borra el blob en Azure. Pensado para correr como BackgroundTask (sync →
@@ -84,14 +111,7 @@ def eliminar_blob(url: str) -> None:
         return
 
     try:
-        cliente = BlobServiceClient(
-            account_url=f"https://{settings.azure_storage_account_name}.blob.core.windows.net",
-            credential={
-                "account_name": settings.azure_storage_account_name,
-                "account_key": settings.azure_storage_account_key,
-            },
-        )
-        cliente.get_blob_client(settings.azure_storage_container_name, nombre).delete_blob(
+        _cliente().get_blob_client(settings.azure_storage_container_name, nombre).delete_blob(
             delete_snapshots="include"
         )
         print(f"[Azure] Blob eliminado: {nombre}")
