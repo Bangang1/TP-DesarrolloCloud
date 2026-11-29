@@ -8,7 +8,7 @@ from app.core.config import settings
 from app.models.contrato import Contrato
 from app.routes import contratos as rutas_contratos
 from app.services import cola
-from tests.conftest import como, url_blob
+from .conftest import como, url_blob
 
 
 @pytest.fixture
