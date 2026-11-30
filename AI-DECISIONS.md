@@ -244,7 +244,7 @@ Herramienta en todas las entradas: **Claude Code**. El merge `85190d6` (2026-11-
   5. Rutas de Git Bash (`/tmp`, `/c/...`) que Python y `az` de Windows no entienden: se convierten con `cygpath`.
   6. Reimportar el workflow desde la CLI falla si ya está publicado; el script mantiene el existente.
 - **Corrección / descarte:** la región quedó en `brazilsouth` porque Azure for Students solo permite 5 regiones y ahí ya estaba el Blob Storage.
-- **Validación:** `/health` 200; 401 sin token; CORS solo para Vercel; callback con secret falso 403; tarea de prueba en la cola → `procesar_cola` → n8n (secret válido, SAS válida) → callback al backend (404 esperado para un contrato inexistente), con una sola ejecución en n8n. Falta el recorrido con un usuario real.
+- **Validación:** `/health` 200; 401 sin token; CORS solo para Vercel; callback con secret falso 403; tarea de prueba en la cola → `procesar_cola` → n8n (secret válido, SAS válida) → callback al backend (404 esperado para un contrato inexistente), con una sola ejecución en n8n. Recorrido con usuario real en `https://tp-desarrollo-cloud.vercel.app`: contrato de prueba ficticio subido, análisis completado en 46 s (7 riesgos altos, 3 medios, 2 bajos; partes y 8 fechas clave correctas) y chat con historial guardado en Atlas.
 - **Archivos:** `infra/desplegar-azure.sh`, `backend-info/app/services/n8n.py`
 - **Revisión del equipo:** [ ] Pendiente
 
@@ -253,7 +253,7 @@ Herramienta en todas las entradas: **Claude Code**. El merge `85190d6` (2026-11-
 ## Pendientes conocidos
 
 - **El chat no es RAG todavía.** El One-Pager promete búsqueda semántica con citas de cláusula y página. Hoy el chat envía a Claude el análisis y el contrato completo, sin embeddings.
-- **Análisis y chat con IA real sin probar:** la `ANTHROPIC_API_KEY` ya está cargada en local (la API la acepta), pero falta una prueba de punta a punta. Tampoco se corrió el workflow nuevo dentro de n8n (DOCX y nodo de Claude); solo se validó su código con Node.js.
+- **Análisis de DOCX sin probar en producción:** el recorrido completo se probó con un PDF; falta subir un `.docx`.
 - **Rotar la clave de Claude** (se compartió por chat al cargarla en el `.env`).
 - **Rotar las contraseñas de MongoDB Atlas y del Postgres de Supabase** (también se compartieron por chat durante el despliegue).
 - **Rotar el legacy JWT secret de Supabase** (se compartió por chat en la sesión anterior).

@@ -47,6 +47,8 @@ Navegador ──> Vercel (Next.js) ──PUT SAS──> Blob Storage
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `AZURE_STORAGE_ACCOUNT_NAME`, `AZURE_STORAGE_ACCOUNT_KEY`, `AZURE_STORAGE_CONTAINER_NAME`
    - `NEXT_PUBLIC_API_URL`: por ahora `http://localhost:8000`. Se cambia en el paso 5, cuando exista el backend.
+
+   Las variables `NEXT_PUBLIC_*` van con tipo **Config**: Vercel no deja guardarlas como *Secret* (van al navegador igual) y una variable *Secret* no se puede pasar a *Config* después, hay que borrarla y crearla de nuevo. Las `AZURE_STORAGE_*` sí van como **Secret**. Cargá cada valor en una sola línea, sin espacios ni saltos al final: un valor mal pegado en `NEXT_PUBLIC_SUPABASE_URL` hace que **todas** las páginas den 500 (`Invalid supabaseUrl`).
 4. Deploy. Anotá la URL del proyecto (por ejemplo `https://suchus.vercel.app`).
 
 ## Paso 2. MongoDB Atlas
@@ -78,14 +80,16 @@ El resto de los valores (Supabase, Storage, clave de Claude, secret de n8n) los 
 
 Se puede volver a correr cuando cambie el código o el workflow: actualiza lo que ya existe. La primera vez genera `SUFIJO` y `N8N_ENCRYPTION_KEY` y los guarda en `infra/azure.env`. **No los borres**: sin la misma clave de cifrado, n8n no puede leer su base.
 
-Si aparece `RequestDisallowedByAzure`, la región no está permitida para Azure for Students: cambiá `UBICACION` y volvé a correrlo.
+Si aparece `RequestDisallowedByAzure`, la región no está permitida para Azure for Students: cambiá `UBICACION` y volvé a correrlo. Para ver las regiones permitidas: `az policy assignment list --query "[].parameters.listOfAllowedLocations.value"`. En nuestra suscripción eran `brazilsouth`, `eastus2`, `northcentralus`, `southcentralus` y `southafricanorth`; usamos `brazilsouth`, donde ya estaba el Blob Storage.
+
+Si el workflow de n8n no responde (`/webhook/analizar-contrato` da 404) después de crear la cuenta de administrador, publicalo desde la interfaz de n8n (botón *Publish*) o reiniciá la revisión: `az containerapp revision restart -g rg-suchus -n n8n --revision <nombre>`.
 
 ## Paso 5. Lo que queda a mano
 
 Al terminar, el script muestra las URLs. Entonces:
 
 1. **Entrá enseguida a la URL de n8n y creá la cuenta de administrador.** La primera persona que entra la crea.
-2. **Vercel:** cambiá `NEXT_PUBLIC_API_URL` por la URL del backend (`https://suchus-api-xxxxxx….azurewebsites.net`) y hacé *Redeploy*.
+2. **Vercel:** cambiá `NEXT_PUBLIC_API_URL` por la URL del backend (`https://suchus-api-xxxxxx.azurewebsites.net`) y hacé *Redeploy* sin build cache. Las `NEXT_PUBLIC_*` se graban al compilar: cada vez que cambies una, hace falta un redeploy.
 3. **Supabase** → *Authentication → URL Configuration*: *Site URL* = la URL de Vercel; agregá `https://<tu-app>.vercel.app/auth/callback` en *Redirect URLs*.
 4. **Presupuesto:** Portal de Azure → *Cost Management → Budgets* → presupuesto mensual de USD 20 con alerta por email al 80 %.
 
