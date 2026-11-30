@@ -102,6 +102,15 @@ Al terminar, el script muestra las URLs. Entonces:
   - Storage Account → *Queues*: si hay mensajes en `tareas-contratos-poison`, n8n no aceptó el análisis.
   - `az containerapp logs show -g rg-suchus -n n8n --follow` y la pestaña *Executions* de n8n.
 
+## Acceso restringido (modo demo)
+
+Para que nadie más se registre ni use los tokens de Claude (por ejemplo, durante una exposición), cargá la lista de emails autorizados, separados por coma, en **dos lugares**:
+
+1. **Backend:** `az functionapp config appsettings set -g rg-suchus -n <function-app> --settings "USUARIOS_PERMITIDOS=vos@mail.com,otro@mail.com"`. Rechaza con 403 a cualquier otro usuario; es lo que protege los tokens, porque el frontend se puede saltear.
+2. **Vercel:** variable `USUARIOS_PERMITIDOS` (tipo *Secret*, sin `NEXT_PUBLIC_`) con la misma lista, y *Redeploy*. El registro (`/sign-up`) redirige al login con el aviso "registro cerrado", y si entra alguien que no está en la lista se le cierra la sesión.
+
+Para quitar la restricción, vaciá la variable en los dos lugares y hacé *Redeploy* en Vercel. Opcional: en Supabase → *Authentication → Sign In / Providers* se puede desactivar *Allow new users to sign up* para que ni siquiera se creen cuentas.
+
 ## Apagar para no gastar crédito
 
 Lo único que cuesta mientras nadie lo usa es n8n. Para apagarlo y volver a prenderlo:

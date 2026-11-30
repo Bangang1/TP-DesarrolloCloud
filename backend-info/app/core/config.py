@@ -36,6 +36,14 @@ class Settings(BaseSettings):
     # ej: "http://localhost:3000,https://suchus.vercel.app"
     cors_origins: str = "http://localhost:3000"
 
+    # Acceso restringido (ej. durante una demo con tokens limitados): emails separados por coma.
+    # Vacío = cualquier usuario de Supabase puede usar la API.
+    usuarios_permitidos: str = ""
+
+    @property
+    def usuarios_permitidos_set(self) -> set[str]:
+        return {e.strip().lower() for e in self.usuarios_permitidos.split(",") if e.strip()}
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]

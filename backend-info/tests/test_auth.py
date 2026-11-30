@@ -149,3 +149,31 @@ async def test_si_supabase_esta_caido_y_no_hay_claves_falla(supabase_responde):
     supabase_responde["ok"] = False
     with pytest.raises(httpx.HTTPError):
         await _obtener_jwks_real()
+
+
+# ─── Acceso restringido (USUARIOS_PERMITIDOS) ────────────────────────────────
+
+async def test_sin_lista_de_permitidos_entra_cualquier_usuario(monkeypatch):
+    monkeypatch.setattr(settings, "usuarios_permitidos", "")
+    payload = await verificar(token_es256(email="cualquiera@ejemplo.com"))
+    assert payload["sub"] == "user-123"
+
+
+async def test_usuario_en_la_lista_entra_sin_importar_mayusculas(monkeypatch):
+    monkeypatch.setattr(settings, "usuarios_permitidos", "admin@ejemplo.com, Otro@Ejemplo.com")
+    payload = await verificar(token_es256(email="OTRO@ejemplo.com"))
+    assert payload["email"] == "OTRO@ejemplo.com"
+
+
+async def test_usuario_fuera_de_la_lista_recibe_403(monkeypatch):
+    monkeypatch.setattr(settings, "usuarios_permitidos", "admin@ejemplo.com")
+    with pytest.raises(HTTPException) as e:
+        await verificar(token_es256(email="intruso@ejemplo.com"))
+    assert e.value.status_code == 403
+
+
+async def test_token_sin_email_con_lista_recibe_403(monkeypatch):
+    monkeypatch.setattr(settings, "usuarios_permitidos", "admin@ejemplo.com")
+    with pytest.raises(HTTPException) as e:
+        await verificar(token_es256())
+    assert e.value.status_code == 403

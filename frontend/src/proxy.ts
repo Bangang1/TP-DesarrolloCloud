@@ -14,6 +14,29 @@ function isPublicRoute(pathname: string): boolean {
   );
 }
 
+/**
+ * Acceso restringido (ej. durante una demo con tokens limitados).
+ * USUARIOS_PERMITIDOS: emails separados por coma, variable solo de servidor
+ * (no lleva NEXT_PUBLIC_, así la lista no llega al navegador). Vacía = sin restricción.
+ * El backend aplica la misma lista: este bloqueo es la parte visible, el del backend
+ * es el que protege los tokens.
+ */
+function usuariosPermitidos(): Set<string> {
+  return new Set(
+    (process.env.USUARIOS_PERMITIDOS ?? "")
+      .split(",")
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean)
+  );
+}
+
+function redirigirASignIn(request: NextRequest, aviso: string): NextResponse {
+  const url = request.nextUrl.clone();
+  url.pathname = "/sign-in";
+  url.search = `?aviso=${aviso}`;
+  return NextResponse.redirect(url);
+}
+
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -42,6 +65,24 @@ export async function proxy(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  const permitidos = usuariosPermitidos();
+  const pathname = request.nextUrl.pathname;
+
+  if (permitidos.size > 0) {
+    // Registro cerrado mientras haya restricción
+    if (pathname === "/sign-up") {
+      return redirigirASignIn(request, "registro-cerrado");
+    }
+    // Usuario logueado que no está en la lista: se cierra su sesión
+    if (user && !isPublicRoute(pathname) && !permitidos.has((user.email ?? "").toLowerCase())) {
+      await supabase.auth.signOut();
+      const respuesta = redirigirASignIn(request, "restringido");
+      // signOut() dejó las cookies de sesión vacías en supabaseResponse: hay que pasarlas a la redirección
+      supabaseResponse.cookies.getAll().forEach((cookie) => respuesta.cookies.set(cookie));
+      return respuesta;
+    }
+  }
 
   // Si la ruta es protegida y el usuario no está autenticado, redirigir a sign-in
   if (!user && !isPublicRoute(request.nextUrl.pathname)) {

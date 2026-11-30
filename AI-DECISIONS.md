@@ -248,6 +248,16 @@ Herramienta en todas las entradas: **Claude Code**. El merge `85190d6` (2026-11-
 - **Archivos:** `infra/desplegar-azure.sh`, `backend-info/app/services/n8n.py`
 - **Revisión del equipo:** [ ] Pendiente
 
+### 2026-11-30 — Acceso restringido para la demo
+
+- **Herramienta:** Claude Code
+- **Pedido:** que durante la exposición el público no pueda registrarse ni entrar, porque los tokens de Claude son limitados; solo el equipo.
+- **Propuesta de la IA:** una lista de emails autorizados (`USUARIOS_PERMITIDOS`) aplicada en dos capas. En el backend, `verify_supabase_token` responde 403 a cualquier email fuera de la lista: es la protección real, porque el frontend se puede saltear llamando a la API. En el frontend, `proxy.ts` redirige `/sign-up` al login con el aviso "registro cerrado" y cierra la sesión de quien no esté en la lista; la variable es solo de servidor, así la lista no llega al navegador.
+- **Corrección / descarte:** el pedido era solo frontend; la IA advirtió que eso no protegía los tokens y se sumó el backend. El aviso del login se leía primero con `useEffect` y el lint lo rechazó (`set-state-in-effect`); se pasó a `use(searchParams)`, como indica la documentación de Next 16.
+- **Validación:** 75 tests del backend (4 nuevos: sin lista, email permitido sin importar mayúsculas, email fuera de la lista y token sin email). Frontend: lint, `tsc` y build OK; con `next start` local, `/sign-up` → 307 a `/sign-in?aviso=registro-cerrado`, `/dashboard` sin sesión → `/sign-in`, la portada sigue abierta y los avisos se muestran.
+- **Archivos:** `backend-info/app/core/auth.py`, `backend-info/app/core/config.py`, `backend-info/tests/test_auth.py`, `backend-info/.env.example`, `frontend/src/proxy.ts`, `frontend/src/app/sign-in/page.tsx`, `frontend/.env.local.example`, `infra/`, `DEPLOY.md`
+- **Revisión del equipo:** [ ] Pendiente
+
 ---
 
 ## Pendientes conocidos

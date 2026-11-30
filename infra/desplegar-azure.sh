@@ -221,7 +221,7 @@ az functionapp config appsettings set -g "$GRUPO" -n "$FUNC_APP" -o none --setti
   "N8N_WEBHOOK_URL=$N8N_URL/webhook/analizar-contrato" "N8N_WEBHOOK_SECRET=$N8N_WEBHOOK_SECRET" \
   "ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY" "CLAUDE_MODEL=$CLAUDE_MODEL" \
   "CORS_ORIGINS=$FRONTEND_URL,http://localhost:3000" "APP_ENV=production" \
-  "COLA_TAREAS=$COLA_TAREAS" "COLA_CONEXION=$COLA_CONEXION"
+  "COLA_TAREAS=$COLA_TAREAS" "COLA_CONEXION=$COLA_CONEXION"   "USUARIOS_PERMITIDOS=${USUARIOS_PERMITIDOS:-}"
 
 paso "CORS de la Function App"
 # El host de Functions responde los preflight (OPTIONS) antes de llegar a FastAPI,

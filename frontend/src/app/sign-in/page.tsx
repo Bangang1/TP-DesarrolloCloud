@@ -1,11 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-export default function SignInPage() {
+// Avisos que manda el proxy cuando el acceso está restringido (ver src/proxy.ts)
+const AVISOS: Record<string, string> = {
+  restringido: "Acceso restringido: durante la demo solo pueden ingresar los usuarios autorizados.",
+  "registro-cerrado": "El registro de cuentas nuevas está cerrado durante la demo.",
+};
+
+export default function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [clave: string]: string | string[] | undefined }>;
+}) {
+  const codigoAviso = use(searchParams).aviso;
+  const aviso = typeof codigoAviso === "string" ? AVISOS[codigoAviso] ?? "" : "";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -74,6 +86,11 @@ export default function SignInPage() {
 
         {/* Card de login */}
         <div className="glass-card p-6 sm:p-8">
+          {aviso && (
+            <div role="status" className="mb-6 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 fade-in">
+              {aviso}
+            </div>
+          )}
           {/* Botones OAuth */}
           <div className="space-y-2.5 mb-6">
             <button

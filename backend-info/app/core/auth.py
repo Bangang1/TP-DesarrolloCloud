@@ -87,6 +87,25 @@ async def verify_supabase_token(
         raise _error_401()
 
     try:
-        return jwt.decode(token, key, algorithms=algorithms, audience="authenticated")
+        payload = jwt.decode(token, key, algorithms=algorithms, audience="authenticated")
     except JWTError:
         raise _error_401()
+
+    _verificar_usuario_permitido(payload)
+    return payload
+
+
+def _verificar_usuario_permitido(payload: dict) -> None:
+    """
+    Con USUARIOS_PERMITIDOS definida, solo esos emails pueden usar la API.
+    Es la protección real de los tokens de Claude: el bloqueo del frontend se puede saltear.
+    """
+    permitidos = settings.usuarios_permitidos_set
+    if not permitidos:
+        return
+    email = str(payload.get("email") or "").strip().lower()
+    if email not in permitidos:
+        raise HTTPException(
+            status_code=403,
+            detail="Acceso restringido: durante la demo solo pueden usar el sistema los usuarios autorizados.",
+        )
